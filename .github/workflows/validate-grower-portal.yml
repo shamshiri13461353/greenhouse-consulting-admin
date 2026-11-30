@@ -26,7 +26,7 @@ jobs:
           if len(scripts) != 1:
               raise SystemExit(f"Expected one module script, found {len(scripts)}")
           pathlib.Path("/tmp/grower.mjs").write_text(scripts[0])
-          ids = re.findall(r'\\bid="([^"]+)"', html)
+          ids = re.findall(r'\bid="([^"]+)"', html)
           duplicates = [key for key, count in collections.Counter(ids).items() if count > 1]
           if duplicates:
               raise SystemExit("Duplicate HTML ids: " + ", ".join(duplicates))
