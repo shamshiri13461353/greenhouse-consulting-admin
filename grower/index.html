@@ -183,7 +183,7 @@ button.secondary{background:#e9f1ed;color:#194c3e}button:disabled{opacity:.5;cur
   </div>
   <div id="signup-verified" class="notice hidden">شماره موبایل تأیید شد. اکنون گذرواژه را تعیین و ثبت‌نام را تکمیل کنید.</div>
   <div id="signup-password-area" class="hidden">
-   <label for="reg-password">گذرواژه (حداقل ۸ نویسه)</label><input id="reg-password" type="password" autocomplete="new-password">
+   <label for="reg-password">گذرواژه (حداقل ۶ نویسه)</label><input id="reg-password" type="password" autocomplete="new-password">
    <label for="reg-password-confirm">تکرار گذرواژه</label><input id="reg-password-confirm" type="password" autocomplete="new-password">
    <div class="actions"><button id="complete-register" type="button">تکمیل ثبت‌نام</button></div>
   </div>
@@ -450,7 +450,7 @@ async function callGrowerFunction(name,payload){
  if(!response.ok)throw new Error(data.error||"request_failed");
  return data;
 }
-const signupErrors={invalid_phone:"شماره موبایل معتبر نیست.",phone_already_registered:"این شماره موبایل قبلاً ثبت‌نام کرده است.",send_cooldown:"برای ارسال مجدد کد باید پنج دقیقه صبر کنید.",invalid_or_expired_code:"کد تأیید نادرست است یا اعتبار آن پایان یافته است.",code_expired_or_not_requested:"کد معتبر یا درخواست‌شده‌ای برای این شماره وجود ندارد.",password_length_invalid:"گذرواژه باید بین ۸ تا ۷۲ نویسه باشد.",phone_not_verified_or_expired:"ابتدا شماره موبایل را با کد پیامکی تأیید کنید.",profile_information_required:"نام و نام خانوادگی برای ثبت‌نام الزامی است.",account_creation_failed_try_again:"ساخت حساب انجام نشد. دوباره تلاش کنید.",server_configuration_error:"تنظیمات سرویس پیامک در سرور کامل نیست.",temporary_service_error:"سرویس موقتاً در دسترس نیست.",sms_provider_error:"ارسال پیامک انجام نشد.",invalid_code_format:"کد تأیید باید ۶ رقم باشد."};
+const signupErrors={invalid_phone:"شماره موبایل معتبر نیست.",phone_already_registered:"این شماره موبایل قبلاً ثبت‌نام کرده است.",send_cooldown:"برای ارسال مجدد کد باید پنج دقیقه صبر کنید.",invalid_or_expired_code:"کد تأیید نادرست است یا اعتبار آن پایان یافته است.",code_expired_or_not_requested:"کد معتبر یا درخواست‌شده‌ای برای این شماره وجود ندارد.",password_length_invalid:"گذرواژه باید بین ۶ تا ۷۲ نویسه باشد.",phone_not_verified_or_expired:"ابتدا شماره موبایل را با کد پیامکی تأیید کنید.",profile_information_required:"نام و نام خانوادگی برای ثبت‌نام الزامی است.",account_creation_failed_try_again:"ساخت حساب انجام نشد. دوباره تلاش کنید.",server_configuration_error:"تنظیمات سرویس پیامک در سرور کامل نیست.",temporary_service_error:"سرویس موقتاً در دسترس نیست.",sms_provider_error:"ارسال پیامک انجام نشد.",invalid_code_format:"کد تأیید باید ۶ رقم باشد."};
 function signupErrorText(error){return signupErrors[error?.message]||"عملیات انجام نشد. اطلاعات را بررسی و دوباره تلاش کنید.";}
 const signupOtpTimers={signup:null};
 function startSignupOtpCountdown(){
@@ -1633,7 +1633,7 @@ $("complete-register").addEventListener("click",async()=>{
  clearNotice("register-message");
  if(!signupVerified||!signupPhone){notice("register-message","ابتدا شماره موبایل را تأیید کنید.",true);return;}
  const password=$("reg-password").value;
- if(password.length<8||password.length>72){notice("register-message","گذرواژه باید بین ۸ تا ۷۲ نویسه باشد.",true);return;}
+ if(password.length<6||password.length>72){notice("register-message","گذرواژه باید بین ۸ تا ۷۲ نویسه باشد.",true);return;}
  if(password!==$("reg-password-confirm").value){notice("register-message","تکرار گذرواژه با گذرواژه یکسان نیست.",true);return;}
  const button=$("complete-register");button.disabled=true;
  try{
