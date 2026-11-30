@@ -470,7 +470,8 @@ function stopSignupOtpCountdown(verified=false){
  signupOtpTimers.signup=null;
  const output=$("signup-otp-countdown");
  output.textContent=verified?"شماره موبایل تأیید شد.":"اعتبار کد پایان یافته است.";
- $("send-signup-otp").disabled=false;
+ $("send-signup-otp").disabled=Boolean(verified);
+ if(verified)$("send-signup-otp").textContent="شماره تأیید شد";
 }
 
 let currentUser=null,currentAccessToken=null, greenhouses=[], cropCycles=[], activeCaseId=null,activeCaseAttachmentStats={caseId:null,count:0,totalBytes:0},caseMessageRefreshTimer=null,caseMessageRefreshBusy=false,caseMessageRefreshCaseId=null,editingGreenhouseId=null;
