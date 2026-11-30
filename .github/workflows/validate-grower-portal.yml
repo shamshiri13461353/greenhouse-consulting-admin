@@ -1,0 +1,45 @@
+name: Validate grower portal staging
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "grower/index.html"
+      - ".github/workflows/validate-grower-portal.yml"
+      - "supabase/functions/grower-register/**"
+      - "supabase/functions/grower-phone-otp/**"
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate grower portal HTML and module syntax
+        run: |
+          python3 - <<'PY'
+          import pathlib, re, collections
+          html = pathlib.Path("grower/index.html").read_text()
+          scripts = re.findall(r'<script type="module">(.*?)</script>', html, re.S)
+          if len(scripts) != 1:
+              raise SystemExit(f"Expected one module script, found {len(scripts)}")
+          pathlib.Path("/tmp/grower.mjs").write_text(scripts[0])
+          ids = re.findall(r'\\bid="([^"]+)"', html)
+          duplicates = [key for key, count in collections.Counter(ids).items() if count > 1]
+          if duplicates:
+              raise SystemExit("Duplicate HTML ids: " + ", ".join(duplicates))
+          required = [
+              'id="register-card"',
+              'id="send-signup-otp"',
+              'id="complete-register"',
+              'id="profile-completion-notice"',
+              'const profileComplete=Boolean',
+          ]
+          missing = [item for item in required if item not in html]
+          if missing:
+              raise SystemExit("Missing registration/profile gate elements: " + ", ".join(missing))
+          print("Grower portal structural checks passed")
+          PY
+          node --check /tmp/grower.mjs
