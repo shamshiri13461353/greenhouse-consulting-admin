@@ -2,6 +2,7 @@ import { createClient } from "npm:@supabase/supabase-js@2.58.0";
 
 const allowedOrigins = new Set([
   "https://app.peyvandgostar.com",
+  "https://greenhouse-grower-test.netlify.app",
   "https://shamshiri13461353.github.io",
   "http://localhost:5173",
   "http://localhost:4173",
