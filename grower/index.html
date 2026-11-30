@@ -200,7 +200,7 @@ button.secondary{background:#e9f1ed;color:#194c3e}button:disabled{opacity:.5;cur
    <div class="actions"><button id="recovery-verify-code" type="button">تأیید کد</button></div>
   </div>
   <div id="recovery-password-step" class="hidden">
-   <label for="recovery-password">گذرواژه جدید (حداقل ۱۲ نویسه)</label><input id="recovery-password" type="password" autocomplete="new-password">
+   <label for="recovery-password">گذرواژه جدید (حداقل ۶ نویسه)</label><input id="recovery-password" type="password" autocomplete="new-password">
    <label for="recovery-password-confirm">تکرار گذرواژه جدید</label><input id="recovery-password-confirm" type="password" autocomplete="new-password">
    <div class="actions"><button id="recovery-reset-password" type="button">ثبت گذرواژه جدید</button></div>
   </div>
@@ -851,7 +851,7 @@ $("recovery-verify-code").addEventListener("click",async()=>{
 $("recovery-reset-password").addEventListener("click",async()=>{
  if(!recoveryVerified||!recoveryPhone){notice("recovery-message","ابتدا شماره موبایل را با کد پیامکی تأیید کنید.",true);return;}
  const password=$("recovery-password").value,confirm=$("recovery-password-confirm").value;
- if(password.length<12||password.length>72){notice("recovery-message","گذرواژه باید حداقل ۱۲ و حداکثر ۷۲ نویسه داشته باشد.",true);return;}
+ if(password.length<6||password.length>72){notice("recovery-message","گذرواژه باید بین ۶ تا ۷۲ نویسه باشد.",true);return;}
  if(password!==confirm){notice("recovery-message","تکرار گذرواژه با گذرواژه جدید یکسان نیست.",true);return;}
  const button=$("recovery-reset-password");button.disabled=true;
  try{
@@ -1633,7 +1633,7 @@ $("complete-register").addEventListener("click",async()=>{
  clearNotice("register-message");
  if(!signupVerified||!signupPhone){notice("register-message","ابتدا شماره موبایل را تأیید کنید.",true);return;}
  const password=$("reg-password").value;
- if(password.length<6||password.length>72){notice("register-message","گذرواژه باید بین ۸ تا ۷۲ نویسه باشد.",true);return;}
+ if(password.length<6||password.length>72){notice("register-message","گذرواژه باید بین ۶ تا ۷۲ نویسه باشد.",true);return;}
  if(password!==$("reg-password-confirm").value){notice("register-message","تکرار گذرواژه با گذرواژه یکسان نیست.",true);return;}
  const button=$("complete-register");button.disabled=true;
  try{
