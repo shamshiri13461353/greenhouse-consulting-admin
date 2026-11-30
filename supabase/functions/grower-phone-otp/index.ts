@@ -66,6 +66,7 @@ Deno.serve(async (req: Request) => {
   }
 
   const action = body.action;
+  const purpose = body.purpose === "recovery" ? "recovery" : "signup";
   const phone = normalizePhone(body.phone);
   if (!phone) return json(400, { error: "invalid_phone" }, origin);
   if (action !== "send" && action !== "verify") {
@@ -79,45 +80,67 @@ Deno.serve(async (req: Request) => {
 
   try {
     if (action === "send") {
-      const { data: existingProfile, error: profileError } = await admin
-        .from("user_profiles").select("id").eq("phone", phone)
-        .neq("account_status", "disabled").limit(1).maybeSingle();
-      if (profileError) {
-        console.error("grower-phone-otp: profile lookup failed", profileError.message);
-        return json(500, { error: "account_lookup_failed" }, origin);
-      }
-      if (existingProfile) return json(409, { error: "phone_already_registered" }, origin);
-
-      // Also detect accounts created before profile.phone was populated.
-      // Grower accounts use a deterministic, internal email alias for phone login.
       const alias = `${phone}@grower.peyvandgostar.com`;
-      let aliasConflict = false;
-      for (let page = 1; page <= 100; page++) {
-        const { data: usersPage, error: usersError } = await admin.auth.admin.listUsers({
-          page,
-          perPage: 1000,
-        });
-        if (usersError) {
-          console.error("grower-phone-otp: auth account lookup failed", usersError.message);
+      if (purpose === "recovery") {
+        // Do not reveal whether a phone is registered. Only an active grower
+        // with the exact internal alias receives an OTP.
+        const { data: profiles, error: profileError } = await admin
+          .from("user_profiles").select("id").eq("phone", phone)
+          .eq("account_status", "active").limit(2);
+        if (profileError) {
+          console.error("grower-phone-otp: recovery profile lookup failed", profileError.message);
           return json(500, { error: "account_lookup_failed" }, origin);
         }
-        const users = usersPage?.users || [];
-        const aliasUser = users.find((user) => (user.email || "").toLowerCase() === alias.toLowerCase());
-        if (aliasUser) {
-          const { data: aliasProfile, error: aliasProfileError } = await admin
-            .from("user_profiles").select("phone,account_status").eq("id", aliasUser.id).maybeSingle();
-          if (aliasProfileError) {
-            console.error("grower-phone-otp: alias profile lookup failed", aliasProfileError.message);
+        let eligible = false;
+        if (profiles?.length === 1) {
+          const userId = profiles[0].id;
+          const { data: role, error: roleError } = await admin.from("user_roles")
+            .select("user_id").eq("user_id", userId).eq("role_code", "grower").maybeSingle();
+          const { data: authResult, error: authError } = await admin.auth.admin.getUserById(userId);
+          if (roleError || authError) {
+            console.error("grower-phone-otp: recovery account verification failed", roleError?.message || authError?.message);
             return json(500, { error: "account_lookup_failed" }, origin);
           }
-          // Reuse is permitted only when the existing alias belongs to a disabled
-          // account whose stored phone exactly matches the newly verified number.
-          aliasConflict = !(aliasProfile?.account_status === "disabled" && aliasProfile.phone === phone);
-          break;
+          eligible = !!role && (authResult.user?.email || "").toLowerCase() === alias.toLowerCase()
+            && (!authResult.user?.banned_until || new Date(authResult.user.banned_until).getTime() <= Date.now());
         }
-        if (users.length < 1000) break;
+        if (!eligible) {
+          return json(200, { success: true, accepted: true, ttl_seconds: 300 }, origin);
+        }
+      } else {
+        const { data: existingProfile, error: profileError } = await admin
+          .from("user_profiles").select("id").eq("phone", phone)
+          .neq("account_status", "disabled").limit(1).maybeSingle();
+        if (profileError) {
+          console.error("grower-phone-otp: profile lookup failed", profileError.message);
+          return json(500, { error: "account_lookup_failed" }, origin);
+        }
+        if (existingProfile) return json(409, { error: "phone_already_registered" }, origin);
+
+        // Also detect accounts created before profile.phone was populated.
+        let aliasConflict = false;
+        for (let page = 1; page <= 100; page++) {
+          const { data: usersPage, error: usersError } = await admin.auth.admin.listUsers({ page, perPage: 1000 });
+          if (usersError) {
+            console.error("grower-phone-otp: auth account lookup failed", usersError.message);
+            return json(500, { error: "account_lookup_failed" }, origin);
+          }
+          const users = usersPage?.users || [];
+          const aliasUser = users.find((user) => (user.email || "").toLowerCase() === alias.toLowerCase());
+          if (aliasUser) {
+            const { data: aliasProfile, error: aliasProfileError } = await admin
+              .from("user_profiles").select("phone,account_status").eq("id", aliasUser.id).maybeSingle();
+            if (aliasProfileError) {
+              console.error("grower-phone-otp: alias profile lookup failed", aliasProfileError.message);
+              return json(500, { error: "account_lookup_failed" }, origin);
+            }
+            aliasConflict = !(aliasProfile?.account_status === "disabled" && aliasProfile.phone === phone);
+            break;
+          }
+          if (users.length < 1000) break;
+        }
+        if (aliasConflict) return json(409, { error: "phone_already_registered" }, origin);
       }
-      if (aliasConflict) return json(409, { error: "phone_already_registered" }, origin);
 
       const { data: previous, error: previousError } = await verifications
         .select("created_at, verified_at, consumed_at")
@@ -146,13 +169,14 @@ Deno.serve(async (req: Request) => {
         return json(status, { error: upstreamCode, ...(typeof result.retry_in === "number" ? { retry_in: result.retry_in } : {}) }, origin);
       }
 
-      const ttl = typeof result.ttl_seconds === "number" ? Math.min(Math.max(result.ttl_seconds, 60), 600) : 300;
+      const ttl = 300;
       const { error: saveError } = await verifications.upsert({
         phone,
         request_id: result.request_id,
         expires_at: new Date(Date.now() + ttl * 1000).toISOString(),
         verified_at: null,
         consumed_at: null,
+        purpose,
         created_at: new Date().toISOString(),
       }, { onConflict: "phone" });
       if (saveError) {
@@ -167,13 +191,13 @@ Deno.serve(async (req: Request) => {
     if (!code) return json(400, { error: "invalid_code_format" }, origin);
 
     const { data: pending, error: pendingError } = await verifications
-      .select("expires_at, verified_at, consumed_at")
+      .select("expires_at, verified_at, consumed_at, purpose")
       .eq("phone", phone).maybeSingle();
     if (pendingError) {
       console.error("grower-phone-otp: pending lookup failed", pendingError.message);
       return json(500, { error: "verification_lookup_failed" }, origin);
     }
-    if (!pending || new Date(pending.expires_at).getTime() <= Date.now() || pending.consumed_at) {
+    if (!pending || pending.purpose !== purpose || new Date(pending.expires_at).getTime() <= Date.now() || pending.consumed_at) {
       return json(400, { error: "code_expired_or_not_requested" }, origin);
     }
     if (pending.verified_at) return json(200, { success: true, verified: true }, origin);
@@ -194,7 +218,7 @@ Deno.serve(async (req: Request) => {
 
     const { error: markError } = await verifications
       .update({ verified_at: new Date().toISOString() })
-      .eq("phone", phone).is("verified_at", null).is("consumed_at", null);
+      .eq("phone", phone).eq("purpose", purpose).is("verified_at", null).is("consumed_at", null);
     if (markError) {
       console.error("grower-phone-otp: could not persist verification", markError.message);
       return json(500, { error: "verification_state_save_failed" }, origin);
