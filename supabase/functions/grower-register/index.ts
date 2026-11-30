@@ -151,6 +151,7 @@ Deno.serve(async (req: Request) => {
       .from("grower_phone_verifications")
       .update({ consumed_at: now })
       .eq("phone", phone)
+      .eq("purpose", "signup")
       .not("verified_at", "is", null)
       .is("consumed_at", null)
       .gt("expires_at", now)
