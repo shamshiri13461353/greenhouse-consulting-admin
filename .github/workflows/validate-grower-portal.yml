@@ -8,6 +8,7 @@ on:
       - ".github/workflows/validate-grower-portal.yml"
       - "supabase/functions/grower-register/**"
       - "supabase/functions/grower-phone-otp/**"
+      - "supabase/functions/grower-password-reset/**"
 
 permissions:
   contents: read
@@ -44,6 +45,11 @@ jobs:
               raise SystemExit("Missing registration/profile gate elements: " + ", ".join(missing))
           if 'password.length < 6 || password.length > 72' not in pathlib.Path("supabase/functions/grower-register/index.ts").read_text():
               raise SystemExit("Backend registration password minimum is not 6")
+          recovery = pathlib.Path("supabase/functions/grower-password-reset/index.ts").read_text()
+          if 'password.length < 6 || password.length > 72' not in recovery:
+              raise SystemExit("Backend recovery password minimum is not 6")
+          if 'password.length < 8 || password.length > 72' in recovery:
+              raise SystemExit("Conflicting 8-character recovery rule remains")
           print("Grower portal structural checks passed")
           PY
           node --check /tmp/grower.mjs
