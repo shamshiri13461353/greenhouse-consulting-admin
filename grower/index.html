@@ -161,12 +161,12 @@ button.secondary{background:#e9f1ed;color:#194c3e}button:disabled{opacity:.5;cur
 <main>
  <section id="login-card" class="card">
   <h2>ورود گلخانه‌دار</h2>
-  <p class="muted">با شماره موبایل و گذرواژه وارد شوید. گلخانه‌داران جدید می‌توانند از بخش ثبت‌نام، حساب خود را با پیامک فعال کنند.</p>
+  <p class="muted">با شماره موبایل و گذرواژه وارد شوید. گلخانه‌داران جدید می‌توانند با تأیید پیامکی ثبت‌نام کنند.</p>
   <label for="email">ایمیل یا شماره موبایل</label><input id="email" type="text" inputmode="email" autocomplete="username" placeholder="ایمیل یا 09xxxxxxxxx">
   <label for="password">گذرواژه</label><div class="password-field"><input id="password" type="password" autocomplete="current-password"><button id="toggle-password" class="password-toggle" type="button" aria-label="نمایش گذرواژه" aria-pressed="false" title="نمایش گذرواژه">◉</button></div>
   <div class="actions"><button id="login">ورود</button><button id="forgot-password" type="button" class="secondary">فراموشی گذرواژه</button></div>
   <div id="login-message" class="notice hidden"></div>
-  <div class="actions"><button id="show-register" type="button" class="secondary">ثبت‌نام گلخانه‌دار جدید</button></div>
+   <div class="actions"><button id="show-register" type="button" class="secondary">ثبت‌نام گلخانه‌دار جدید</button></div>
  </section>
  <section id="register-card" class="card hidden">
   <div class="topline"><h2>ثبت‌نام گلخانه‌دار</h2><button id="back-login" class="secondary" type="button">بازگشت به ورود</button></div>
@@ -255,7 +255,7 @@ button.secondary{background:#e9f1ed;color:#194c3e}button:disabled{opacity:.5;cur
   <section id="profile-section" class="section hidden">
    <div class="card">
     <h2>حساب کاربری من</h2><p class="muted">مشخصات فردی و شماره تماس خود را تکمیل یا اصلاح کنید.</p>
-    <div id="profile-completion-notice" class="notice hidden">برای تکمیل ثبت‌نام، نام و نام خانوادگی خود را وارد و ذخیره کنید. پس از آن، همه امکانات پنل در دسترس خواهد بود.</div>
+    <div id="profile-completion-notice" class="notice hidden">برای تکمیل ثبت‌نام، نام و نام خانوادگی خود را وارد و ذخیره کنید. پس از آن، امکانات کامل پنل در دسترس خواهد بود.</div>
     <form id="grower-profile-form">
      <div class="grid">
       <div><label for="grower-first-name">نام *</label><input id="grower-first-name" maxlength="80" required autocomplete="given-name"></div>
@@ -444,98 +444,35 @@ function normalizePhone(value){
 }
 function authEmailForPhone(phone){return phone+"@grower.peyvandgostar.com";}
 function toEnglishDigits(value){return String(value||"").replace(/[۰-۹]/g,d=>String("۰۱۲۳۴۵۶۷۸۹".indexOf(d))).replace(/[٠-٩]/g,d=>String("٠١٢٣٤٥٦٧٨٩".indexOf(d)));}
-async function callGrowerFunction(name,payload){const response=await fetch(SUPABASE_URL+"/functions/v1/"+name,{method:"POST",headers:{"Content-Type":"application/json","apikey":SUPABASE_PUBLISHABLE_KEY,"Authorization":"Bearer "+SUPABASE_PUBLISHABLE_KEY},body:JSON.stringify(payload)});const data=await response.json().catch(()=>({}));if(!response.ok)throw new Error(data.error||"request_failed");return data;}
-const authErrors={invalid_phone:"شماره موبایل معتبر نیست. شماره را با ۰۹ وارد کنید.",phone_already_registered:"این شماره موبایل قبلاً ثبت‌نام کرده است.",send_cooldown:"برای ارسال دوباره کد باید کمی صبر کنید.",invalid_or_expired_code:"کد تأیید نادرست است یا اعتبار آن پایان یافته است.",code_expired_or_not_requested:"کد معتبر یا درخواست‌شده‌ای برای این شماره وجود ندارد.",password_length_invalid:"گذرواژه باید حداقل ۸ نویسه باشد.",phone_not_verified_or_expired:"ابتدا شماره موبایل را با کد پیامکی تأیید کنید.",account_creation_failed_try_again:"ساخت حساب انجام نشد. دوباره تلاش کنید.",server_configuration_error:"تنظیمات سرویس پیامک در سرور کامل نیست.",temporary_service_error:"سرویس موقتاً در دسترس نیست. کمی بعد تلاش کنید.",sms_provider_error:"ارسال پیامک از سوی سرویس‌دهنده انجام نشد.",invalid_code_format:"کد تأیید باید ۶ رقم باشد.",recovery_not_available_or_expired:"بازیابی برای این شماره امکان‌پذیر نیست یا کد آن منقضی شده است.",invalid_input:"اطلاعات واردشده معتبر نیست. گذرواژه باید بین ۸ تا ۷۲ نویسه باشد.",password_update_failed:"تغییر گذرواژه انجام نشد. دوباره تلاش کنید.",request_failed:"درخواست انجام نشد. دوباره تلاش کنید."};
-function authErrorText(error){return authErrors[error?.message]||"عملیات انجام نشد. لطفاً اطلاعات را بررسی و دوباره تلاش کنید.";}
-const otpTimers={signup:null,recovery:null};
-function startOtpCountdown(type){
- const output=$(type+"-otp-countdown"),sendButton=$("send-"+type+"-otp"),endAt=Date.now()+300000;
- if(otpTimers[type])clearInterval(otpTimers[type]);
- output.classList.remove("expired");sendButton.disabled=true;
+async function callGrowerFunction(name,payload){
+ const response=await fetch(SUPABASE_URL+"/functions/v1/"+name,{method:"POST",headers:{"Content-Type":"application/json","apikey":SUPABASE_PUBLISHABLE_KEY,"Authorization":"Bearer "+SUPABASE_PUBLISHABLE_KEY},body:JSON.stringify(payload)});
+ const data=await response.json().catch(()=>({}));
+ if(!response.ok)throw new Error(data.error||"request_failed");
+ return data;
+}
+const signupErrors={invalid_phone:"شماره موبایل معتبر نیست.",phone_already_registered:"این شماره موبایل قبلاً ثبت‌نام کرده است.",send_cooldown:"برای ارسال مجدد کد باید پنج دقیقه صبر کنید.",invalid_or_expired_code:"کد تأیید نادرست است یا اعتبار آن پایان یافته است.",code_expired_or_not_requested:"کد معتبر یا درخواست‌شده‌ای برای این شماره وجود ندارد.",password_length_invalid:"گذرواژه باید بین ۸ تا ۷۲ نویسه باشد.",phone_not_verified_or_expired:"ابتدا شماره موبایل را با کد پیامکی تأیید کنید.",profile_information_required:"نام و نام خانوادگی برای ثبت‌نام الزامی است.",account_creation_failed_try_again:"ساخت حساب انجام نشد. دوباره تلاش کنید.",server_configuration_error:"تنظیمات سرویس پیامک در سرور کامل نیست.",temporary_service_error:"سرویس موقتاً در دسترس نیست.",sms_provider_error:"ارسال پیامک انجام نشد.",invalid_code_format:"کد تأیید باید ۶ رقم باشد."};
+function signupErrorText(error){return signupErrors[error?.message]||"عملیات انجام نشد. اطلاعات را بررسی و دوباره تلاش کنید.";}
+const signupOtpTimers={signup:null};
+function startSignupOtpCountdown(){
+ const output=$("signup-otp-countdown"),button=$("send-signup-otp"),endAt=Date.now()+300000;
+ if(signupOtpTimers.signup)clearInterval(signupOtpTimers.signup);
+ button.disabled=true;
  const render=()=>{
   const remaining=Math.max(0,Math.ceil((endAt-Date.now())/1000));
-  if(remaining===0){
-   clearInterval(otpTimers[type]);otpTimers[type]=null;
-   output.textContent="اعتبار کد تمام شد؛ امکان درخواست مجدد وجود دارد.";output.classList.add("expired");
-   sendButton.disabled=false;sendButton.textContent=type==="signup"?"ارسال مجدد کد تأیید":"ارسال مجدد کد بازیابی";return;
-  }
+  if(!remaining){clearInterval(signupOtpTimers.signup);signupOtpTimers.signup=null;output.textContent="زمان اعتبار کد پایان یافت؛ اکنون می‌توانید کد جدید درخواست کنید.";button.disabled=false;button.textContent="ارسال مجدد کد تأیید";return;}
   const mm=String(Math.floor(remaining/60)).padStart(2,"0"),ss=String(remaining%60).padStart(2,"0");
-  output.textContent="زمان باقی‌مانده: "+mm+":"+ss;
-  sendButton.textContent="ارسال مجدد پس از "+mm+":"+ss;
+  output.textContent="زمان باقی‌مانده: "+mm+":"+ss;button.textContent="ارسال مجدد پس از "+mm+":"+ss;
  };
- render();otpTimers[type]=setInterval(render,250);
+ render();signupOtpTimers.signup=setInterval(render,500);
 }
-function stopOtpCountdown(type,verified=false){
- if(otpTimers[type])clearInterval(otpTimers[type]);otpTimers[type]=null;
- const output=$(type+"-otp-countdown");if(output){output.textContent=verified?"کد تأیید شد":"اعتبار کد پایان یافته است";output.classList.toggle("expired",!verified);}
- $("send-"+type+"-otp").disabled=false;
+function stopSignupOtpCountdown(verified=false){
+ if(signupOtpTimers.signup)clearInterval(signupOtpTimers.signup);
+ signupOtpTimers.signup=null;
+ const output=$("signup-otp-countdown");
+ output.textContent=verified?"شماره موبایل تأیید شد.":"اعتبار کد پایان یافته است.";
+ $("send-signup-otp").disabled=false;
 }
-$("toggle-password").addEventListener("click",()=>{const input=$("password"),button=$("toggle-password");const reveal=input.type==="password";input.type=reveal?"text":"password";button.setAttribute("aria-pressed",String(reveal));button.setAttribute("aria-label",reveal?"پنهان کردن گذرواژه":"نمایش گذرواژه");button.title=reveal?"پنهان کردن گذرواژه":"نمایش گذرواژه";$("password-eye").innerHTML=reveal?'<path d="M3 3l18 18"/><path d="M10.6 10.6a2 2 0 0 0 2.8 2.8"/><path d="M9.9 5.2A10.8 10.8 0 0 1 12 5c6.4 0 10 7 10 7a15.7 15.7 0 0 1-3.1 3.9"/><path d="M6.2 6.2C3.5 8 2 12 2 12s3.6 7 10 7c1 0 1.9-.2 2.8-.5"/>' : '<path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/>';});
-$("show-register").addEventListener("click",()=>{show("login-card",false);show("register-card",true);clearNotice("register-message");});
-$("back-login").addEventListener("click",()=>{show("register-card",false);show("login-card",true);});
-let recoveryPhone=null,recoveryVerified=false;
-$("send-recovery-otp").addEventListener("click",async()=>{
- clearNotice("recovery-message");const phone=normalizePhone($("recovery-phone").value);
- if(!phone){notice("recovery-message","شماره موبایل معتبر نیست. شماره را با ۰۹ وارد کنید.",true);return;}
- const btn=$("send-recovery-otp");btn.disabled=true;
- try{await callGrowerFunction("grower-phone-otp",{action:"send",purpose:"recovery",phone});recoveryPhone=phone;recoveryVerified=false;show("recovery-code-area",true);show("recovery-password-area",false);startOtpCountdown("recovery");notice("recovery-message","درخواست ارسال کد ثبت شد. پیامک را بررسی کنید.");}
- catch(e){notice("recovery-message",authErrorText(e),true);}
- finally{if(!otpTimers.recovery)btn.disabled=false;}
-});
-$("verify-recovery-otp").addEventListener("click",async()=>{
- clearNotice("recovery-message");const code=toEnglishDigits($("recovery-code").value).trim();
- if(!recoveryPhone||!/^\d{6}$/.test(code)){notice("recovery-message","کد پیامکی ۶ رقمی را وارد کنید.",true);return;}
- const btn=$("verify-recovery-otp");btn.disabled=true;
- try{await callGrowerFunction("grower-phone-otp",{action:"verify",purpose:"recovery",phone:recoveryPhone,code});recoveryVerified=true;stopOtpCountdown("recovery",true);show("recovery-password-area",true);notice("recovery-message","شماره موبایل تأیید شد. گذرواژه جدید را تعیین کنید.");}
- catch(e){notice("recovery-message",authErrorText(e),true);}
- finally{btn.disabled=false;}
-});
-$("complete-recovery").addEventListener("click",async()=>{
- clearNotice("recovery-message");const password=$("recovery-password").value;
- if(!recoveryVerified||!recoveryPhone){notice("recovery-message","ابتدا شماره موبایل را با کد پیامکی تأیید کنید.",true);return;}
- if(password.length<8||password.length>72){notice("recovery-message","گذرواژه جدید باید بین ۸ تا ۷۲ نویسه باشد.",true);return;}
- if(password!==$("recovery-password-confirm").value){notice("recovery-message","تکرار گذرواژه با گذرواژه جدید یکسان نیست.",true);return;}
- const btn=$("complete-recovery");btn.disabled=true;
- try{await callGrowerFunction("grower-password-reset",{phone:recoveryPhone,password});notice("recovery-message","گذرواژه با موفقیت تغییر کرد. اکنون با شماره موبایل و گذرواژه جدید وارد شوید.");show("recovery-code-area",false);show("recovery-password-area",false);$("login-phone").value=recoveryPhone;$("password").value="";show("recovery-card",false);show("login-card",true);notice("login-message","گذرواژه تغییر کرد. با گذرواژه جدید وارد شوید.");}
- catch(e){notice("recovery-message",authErrorText(e),true);}
- finally{btn.disabled=false;}
-});
-let signupPhone=null,signupVerified=false;
-$("send-signup-otp").addEventListener("click",async()=>{
- clearNotice("register-message");const phone=normalizePhone($("reg-phone").value);
- if(!$("reg-first-name").value.trim()||!$("reg-last-name").value.trim()){notice("register-message","نام و نام خانوادگی را وارد کنید.",true);return;}
- if(!phone){notice("register-message","شماره موبایل معتبر نیست.",true);return;}
- const btn=$("send-signup-otp");btn.disabled=true;
- try{await callGrowerFunction("grower-phone-otp",{action:"send",purpose:"signup",phone});signupPhone=phone;signupVerified=false;show("signup-otp-area",true);show("signup-password-area",false);show("signup-verified",false);startOtpCountdown("signup");notice("register-message","درخواست ارسال کد ثبت شد. پیامک را بررسی کنید.");}
- catch(e){notice("register-message",authErrorText(e),true);}
- finally{if(!otpTimers.signup)btn.disabled=false;}
-});
-$("verify-signup-otp").addEventListener("click",async()=>{
- clearNotice("register-message");const code=toEnglishDigits($("signup-code").value).trim();
- if(!signupPhone||!/^\d{6}$/.test(code)){notice("register-message","کد پیامکی ۶ رقمی را وارد کنید.",true);return;}
- const btn=$("verify-signup-otp");btn.disabled=true;
- try{await callGrowerFunction("grower-phone-otp",{action:"verify",purpose:"signup",phone:signupPhone,code});signupVerified=true;stopOtpCountdown("signup",true);show("signup-verified",true);show("signup-password-area",true);notice("register-message","شماره موبایل با موفقیت تأیید شد.");}
- catch(e){notice("register-message",authErrorText(e),true);}
- finally{btn.disabled=false;}
-});
-$("complete-register").addEventListener("click",async()=>{
- clearNotice("register-message");
- if(!signupVerified||!signupPhone){notice("register-message","ابتدا شماره موبایل را تأیید کنید.",true);return;}
- const password=$("reg-password").value;
- if(password.length<8||password.length>72){notice("register-message","گذرواژه باید بین ۸ تا ۷۲ نویسه باشد.",true);return;}
- if(password!==$("reg-password-confirm").value){notice("register-message","تکرار گذرواژه با گذرواژه یکسان نیست.",true);return;}
- const btn=$("complete-register");btn.disabled=true;
- try{
-  await callGrowerFunction("grower-register",{phone:signupPhone,first_name:$("reg-first-name").value.trim(),last_name:$("reg-last-name").value.trim(),password});
-  const {error}=await supabase.auth.signInWithPassword({email:signupPhone+"@grower.peyvandgostar.com",password});
-  if(error){notice("register-message","ثبت‌نام موفق بود؛ اکنون از صفحه ورود با شماره موبایل و گذرواژه وارد شوید.");show("register-card",false);show("login-card",true);$("login-phone").value=signupPhone;return;}
-  await enter();
- }catch(e){notice("register-message",authErrorText(e),true);}
- finally{btn.disabled=false;}
-});
 
-$("show-register").addEventListener("click",()=>{show("login-card",false);show("recovery-card",false);show("register-card",true);clearNotice("register-message");});
-$("back-login").addEventListener("click",()=>{show("register-card",false);show("login-card",true);});
 let currentUser=null,currentAccessToken=null, greenhouses=[], cropCycles=[], activeCaseId=null,activeCaseAttachmentStats={caseId:null,count:0,totalBytes:0},caseMessageRefreshTimer=null,caseMessageRefreshBusy=false,caseMessageRefreshCaseId=null,editingGreenhouseId=null;
 const show=(id,on=true)=>$(id).classList.toggle("hidden",!on);
 function activateGrowerSection(sectionId){
@@ -1661,6 +1598,51 @@ $("service-request-form").addEventListener("submit",async event=>{
 });
 $("refresh-service-requests").addEventListener("click",loadServiceWorkspace);
 
+
+
+let signupPhone=null,signupVerified=false;
+$("show-register").addEventListener("click",()=>{show("login-card",false);show("recovery-card",false);show("register-card",true);clearNotice("register-message");});
+$("back-login").addEventListener("click",()=>{show("register-card",false);show("login-card",true);});
+$("send-signup-otp").addEventListener("click",async()=>{
+ clearNotice("register-message");
+ const phone=normalizePhone($("reg-phone").value);
+ if(!$("reg-first-name").value.trim()||!$("reg-last-name").value.trim()){notice("register-message","نام و نام خانوادگی را وارد کنید.",true);return;}
+ if(!phone){notice("register-message","شماره موبایل معتبر نیست.",true);return;}
+ const button=$("send-signup-otp");button.disabled=true;
+ try{
+  await callGrowerFunction("grower-phone-otp",{action:"send",purpose:"signup",phone});
+  signupPhone=phone;signupVerified=false;
+  show("signup-otp-area",true);show("signup-password-area",false);show("signup-verified",false);
+  startSignupOtpCountdown();notice("register-message","کد تأیید ارسال شد. پیامک را بررسی کنید.");
+ }catch(error){notice("register-message",signupErrorText(error),true);button.disabled=false;}
+});
+$("verify-signup-otp").addEventListener("click",async()=>{
+ clearNotice("register-message");
+ const code=toEnglishDigits($("signup-code").value).trim();
+ if(!signupPhone||!/^\d{6}$/.test(code)){notice("register-message","کد پیامکی شش‌رقمی را وارد کنید.",true);return;}
+ const button=$("verify-signup-otp");button.disabled=true;
+ try{
+  await callGrowerFunction("grower-phone-otp",{action:"verify",purpose:"signup",phone:signupPhone,code});
+  signupVerified=true;stopSignupOtpCountdown(true);show("signup-verified",true);show("signup-password-area",true);
+  notice("register-message","شماره موبایل با موفقیت تأیید شد.");
+ }catch(error){notice("register-message",signupErrorText(error),true);}
+ finally{button.disabled=false;}
+});
+$("complete-register").addEventListener("click",async()=>{
+ clearNotice("register-message");
+ if(!signupVerified||!signupPhone){notice("register-message","ابتدا شماره موبایل را تأیید کنید.",true);return;}
+ const password=$("reg-password").value;
+ if(password.length<8||password.length>72){notice("register-message","گذرواژه باید بین ۸ تا ۷۲ نویسه باشد.",true);return;}
+ if(password!==$("reg-password-confirm").value){notice("register-message","تکرار گذرواژه با گذرواژه یکسان نیست.",true);return;}
+ const button=$("complete-register");button.disabled=true;
+ try{
+  await callGrowerFunction("grower-register",{phone:signupPhone,first_name:$("reg-first-name").value.trim(),last_name:$("reg-last-name").value.trim(),password});
+  const {error}=await supabase.auth.signInWithPassword({email:authEmailForPhone(signupPhone),password});
+  if(error){notice("register-message","ثبت‌نام انجام شد. اکنون با شماره موبایل و گذرواژه وارد شوید.");show("register-card",false);show("login-card",true);$("email").value=signupPhone;return;}
+  show("register-card",false);await enter();
+ }catch(error){notice("register-message",signupErrorText(error),true);}
+ finally{button.disabled=false;}
+});
 
 await enter();
 </script>
