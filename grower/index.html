@@ -794,7 +794,7 @@ async function enter(user=null,accessToken=null){
  }
  const profileComplete=Boolean(profile?.first_name?.trim()&&profile?.last_name?.trim());
  if(!profileComplete){
-  show("account-pending",false);show("app",true);show("grower-tabs",true);
+  show("account-pending",false);show("app",true);show("grower-tabs",false);
   for(const id of ["dashboard-section","greenhouses-section","cycles-section","cases-section","services-section","products-section","company-presentation-section"])show(id,false);
   show("profile-section",true);show("profile-completion-notice",true);activateGrowerSection("profile-section");
   void loadGrowerProfile();
