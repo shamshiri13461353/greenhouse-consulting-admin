@@ -128,7 +128,7 @@ Deno.serve(async (req: Request) => {
   const lastName = cleanName(body.last_name);
   if (!phone) return json(400, { error: "invalid_phone" }, origin);
   if (!firstName || !lastName) return json(400, { error: "profile_information_required" }, origin);
-  if (password.length < 8 || password.length > 72) {
+  if (password.length < 6 || password.length > 72) {
     return json(400, { error: "password_length_invalid" }, origin);
   }
 
