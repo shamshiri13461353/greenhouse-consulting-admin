@@ -127,8 +127,8 @@ Deno.serve(async (req: Request) => {
       }
       if (previous?.created_at) {
         const elapsed = Date.now() - new Date(previous.created_at).getTime();
-        if (elapsed < 45_000) {
-          return json(429, { error: "send_cooldown", retry_in: Math.ceil((45_000 - elapsed) / 1000) }, origin);
+        if (elapsed < 300_000) {
+          return json(429, { error: "send_cooldown", retry_in: Math.ceil((300_000 - elapsed) / 1000) }, origin);
         }
       }
 
