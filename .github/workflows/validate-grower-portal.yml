@@ -17,7 +17,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Validate grower portal HTML and module syntax
+      - name: Validate grower portal structure, unique IDs and module syntax
         run: |
           python3 - <<'PY'
           import pathlib, re, collections
