@@ -124,7 +124,10 @@ Deno.serve(async (req: Request) => {
 
   const phone = normalizePhone(body.phone);
   const password = typeof body.password === "string" ? body.password : "";
+  const firstName = cleanName(body.first_name);
+  const lastName = cleanName(body.last_name);
   if (!phone) return json(400, { error: "invalid_phone" }, origin);
+  if (!firstName || !lastName) return json(400, { error: "profile_information_required" }, origin);
   if (password.length < 8 || password.length > 72) {
     return json(400, { error: "password_length_invalid" }, origin);
   }
@@ -218,8 +221,8 @@ Deno.serve(async (req: Request) => {
     const userId = created.user.id;
     const { error: profileError } = await admin.from("user_profiles").update({
       phone,
-      first_name: cleanName(body.first_name),
-      last_name: cleanName(body.last_name),
+      first_name: firstName,
+      last_name: lastName,
       account_status: "active",
       updated_at: now,
     }).eq("id", userId);
