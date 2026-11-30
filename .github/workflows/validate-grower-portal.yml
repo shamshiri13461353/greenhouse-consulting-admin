@@ -36,10 +36,14 @@ jobs:
               'id="complete-register"',
               'id="profile-completion-notice"',
               'const profileComplete=Boolean',
+              'گذرواژه باید بین ۶ تا ۷۲ نویسه باشد.',
+              'password.length<6||password.length>72',
           ]
           missing = [item for item in required if item not in html]
           if missing:
               raise SystemExit("Missing registration/profile gate elements: " + ", ".join(missing))
+          if 'password.length < 6 || password.length > 72' not in pathlib.Path("supabase/functions/grower-register/index.ts").read_text():
+              raise SystemExit("Backend registration password minimum is not 6")
           print("Grower portal structural checks passed")
           PY
           node --check /tmp/grower.mjs
