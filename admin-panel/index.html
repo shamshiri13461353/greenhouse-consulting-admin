@@ -541,12 +541,21 @@
     return true;
   }
 
-  const WEB_PUSH_PUBLIC_KEY = "BKZeyPi0RNRZe1dVRggJ6hS_jAI5LdWMUMJ2GmccGuS6NvhVK140dalJvPtOoC94oStMMFy4nAkcQAev0o9G2jE";
+  const WEB_PUSH_PUBLIC_KEY = "BF3hUxQR8yiyxoIjVjbv86yX4sGdJq3FoK9RCe4_6w-zzKTjKrcF3fStzpt4-AOL9nBoCOcglvBDib1ZR4QgtwI";
   function base64UrlToBytes(value){
     const padding="=".repeat((4-value.length%4)%4);
     const raw=atob((value+padding).replace(/-/g,"+").replace(/_/g,"/"));
     return Uint8Array.from(raw,c=>c.charCodeAt(0));
   }
+function pushSubscriptionUsesCurrentKey(subscription){
+ try{
+  const current=subscription?.options?.applicationServerKey;
+  if(!current)return false;
+  const expected=base64UrlToBytes(WEB_PUSH_PUBLIC_KEY);
+  const actual=new Uint8Array(current);
+  return actual.length===expected.length&&actual.every((byte,index)=>byte===expected[index]);
+ }catch{return false;}
+}
   async function activateAdminPush(userId, silent=false){
     const button=$("enable-push"),status=$("push-status");
     if(!silent){button.disabled=true;status.textContent="در حال فعال‌سازی اعلان‌ها…";}
@@ -559,6 +568,7 @@
       const registration=await navigator.serviceWorker.register("../sw.js",{scope:"../"});
       await navigator.serviceWorker.ready;
       let subscription=await registration.pushManager.getSubscription();
+      if(subscription&&!pushSubscriptionUsesCurrentKey(subscription)){await subscription.unsubscribe();subscription=null;}
       if(!subscription) subscription=await registration.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:base64UrlToBytes(WEB_PUSH_PUBLIC_KEY)});
       const json=subscription.toJSON();
       const {error}=await supabase.from("web_push_subscriptions").upsert({
@@ -586,6 +596,10 @@
       try{
         const registration=await navigator.serviceWorker.getRegistration("../");
         const subscription=registration?await registration.pushManager.getSubscription():null;
+        if(subscription&&!pushSubscriptionUsesCurrentKey(subscription)){
+          button.textContent="به‌روزرسانی اشتراک اعلان‌ها";
+          status.textContent="اشتراک قبلی با کلید فعلی سازگار نیست؛ برای اصلاح، دکمه را بزنید.";return;
+        }
         if(subscription){await activateAdminPush(userId,true);return;}
         button.textContent="تکمیل فعال‌سازی اعلان‌ها";
         status.textContent="مجوز اعلان داده شده، اما اشتراک این دستگاه کامل نیست. برای تکمیل، دکمه را بزنید.";
