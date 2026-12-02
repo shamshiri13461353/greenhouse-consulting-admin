@@ -809,11 +809,20 @@ $("add-expert-lab-result").addEventListener("click",async()=>{
  await openExpertLabSample(activeExpertLabSample.id);
 });
 
-const WEB_PUSH_PUBLIC_KEY="BKZeyPi0RNRZe1dVRggJ6hS_jAI5LdWMUMJ2GmccGuS6NvhVK140dalJvPtOoC94oStMMFy4nAkcQAev0o9G2jE";
+const WEB_PUSH_PUBLIC_KEY="BF3hUxQR8yiyxoIjVjbv86yX4sGdJq3FoK9RCe4_6w-zzKTjKrcF3fStzpt4-AOL9nBoCOcglvBDib1ZR4QgtwI";
 function base64UrlToBytes(value){
  const padding="=".repeat((4-value.length%4)%4);
  const raw=atob((value+padding).replace(/-/g,"+").replace(/_/g,"/"));
  return Uint8Array.from(raw,c=>c.charCodeAt(0));
+}
+function pushSubscriptionUsesCurrentKey(subscription){
+ try{
+  const current=subscription?.options?.applicationServerKey;
+  if(!current)return false;
+  const expected=base64UrlToBytes(WEB_PUSH_PUBLIC_KEY);
+  const actual=new Uint8Array(current);
+  return actual.length===expected.length&&actual.every((byte,index)=>byte===expected[index]);
+ }catch{return false;}
 }
 async function savePushSubscription(userId,subscription){
  const json=subscription.toJSON();
@@ -845,7 +854,11 @@ async function syncPushStatus(userId){
  try{
   const registration=await navigator.serviceWorker.register("./sw.js",{scope:"./"});
   await navigator.serviceWorker.ready;
-  const subscription=await registration.pushManager.getSubscription();
+  let subscription=await registration.pushManager.getSubscription();
+  if(subscription&&!pushSubscriptionUsesCurrentKey(subscription)){
+   status.textContent="اشتراک اعلان این دستگاه با کلید فعلی سازگار نیست؛ برای به‌روزرسانی، دکمه زیر را بزنید.";
+   enable.textContent="به‌روزرسانی اشتراک اعلان‌ها";enable.hidden=false;return;
+  }
   if(!subscription){
    status.textContent="مجوز اعلان داده شده، اما اشتراک این دستگاه کامل نیست.";
    enable.textContent="تکمیل فعال‌سازی اعلان‌ها";return;
@@ -877,6 +890,7 @@ async function activatePush(userId){
   const registration=await navigator.serviceWorker.register("./sw.js",{scope:"./"});
   await navigator.serviceWorker.ready;
   let subscription=await registration.pushManager.getSubscription();
+  if(subscription&&!pushSubscriptionUsesCurrentKey(subscription)){await subscription.unsubscribe();subscription=null;}
   if(!subscription)subscription=await registration.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:base64UrlToBytes(WEB_PUSH_PUBLIC_KEY)});
   await savePushSubscription(userId,subscription);
   status.textContent="اعلان‌ها روی این دستگاه فعال هستند؛ نیازی به فعال‌سازی دوباره نیست.";
