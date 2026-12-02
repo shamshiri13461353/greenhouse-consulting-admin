@@ -609,6 +609,7 @@ async function refreshPushStatus(userId){
   const registration=await withPushTimeout(navigator.serviceWorker.getRegistration("/"),"بررسی سرویس اعلان");
   const subscription=registration?await withPushTimeout(registration.pushManager.getSubscription(),"بررسی اشتراک اعلان"):null;
   if(!subscription){status.textContent="اشتراک اعلان این دستگاه فعال نیست؛ برای فعال‌سازی، دکمه زیر را بزنید.";return;}
+  if(!pushSubscriptionUsesCurrentKey(subscription)){status.textContent="اشتراک قبلی با کلید فعلی سازگار نیست؛ برای به‌روزرسانی، دکمه زیر را بزنید.";button.textContent="به‌روزرسانی اشتراک اعلان‌ها";return;}
   if(!currentAccessToken)throw new Error("توکن نشست در دسترس نیست.");
   const params=new URLSearchParams({select:"id",user_id:"eq."+userId,endpoint:"eq."+subscription.endpoint});
   const response=await fetchWithTimeout(SUPABASE_URL+"/rest/v1/web_push_subscriptions?"+params.toString(),{
@@ -1188,11 +1189,20 @@ $("refresh-cases").addEventListener("click",loadCases);
 $("close-case-detail").addEventListener("click",()=>{stopCaseMessageAutoRefresh();activeCaseId=null;show("case-detail",false);});
 
 
-const WEB_PUSH_PUBLIC_KEY="BKZeyPi0RNRZe1dVRggJ6hS_jAI5LdWMUMJ2GmccGuS6NvhVK140dalJvPtOoC94oStMMFy4nAkcQAev0o9G2jE";
+const WEB_PUSH_PUBLIC_KEY="BF3hUxQR8yiyxoIjVjbv86yX4sGdJq3FoK9RCe4_6w-zzKTjKrcF3fStzpt4-AOL9nBoCOcglvBDib1ZR4QgtwI";
 function base64UrlToBytes(value){
  const padding="=".repeat((4-value.length%4)%4);
  const raw=atob((value+padding).replace(/-/g,"+").replace(/_/g,"/"));
  return Uint8Array.from(raw,c=>c.charCodeAt(0));
+}
+function pushSubscriptionUsesCurrentKey(subscription){
+ try{
+  const current=subscription?.options?.applicationServerKey;
+  if(!current)return false;
+  const expected=base64UrlToBytes(WEB_PUSH_PUBLIC_KEY);
+  const actual=new Uint8Array(current);
+  return actual.length===expected.length&&actual.every((byte,index)=>byte===expected[index]);
+ }catch{return false;}
 }
 function withPushTimeout(promise,label,ms=15000){
  let timer;
@@ -1219,6 +1229,7 @@ async function activatePush(userId){
   await withPushTimeout(navigator.serviceWorker.ready,"آماده‌شدن سرویس اعلان");
   status.textContent="در حال ایجاد اشتراک اعلان…";
   let subscription=await withPushTimeout(registration.pushManager.getSubscription(),"بررسی اشتراک اعلان");
+  if(subscription&&!pushSubscriptionUsesCurrentKey(subscription)){await withPushTimeout(subscription.unsubscribe(),"حذف اشتراک قدیمی");subscription=null;}
   if(!subscription) subscription=await withPushTimeout(registration.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:base64UrlToBytes(WEB_PUSH_PUBLIC_KEY)}),"ایجاد اشتراک اعلان");
   const json=subscription.toJSON();
   status.textContent="در حال ثبت دستگاه در سامانه…";
