@@ -1,0 +1,55 @@
+name: Validate grower portal staging
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "grower/index.html"
+      - ".github/workflows/validate-grower-portal.yml"
+      - "supabase/functions/grower-register/**"
+      - "supabase/functions/grower-phone-otp/**"
+      - "supabase/functions/grower-password-reset/**"
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Final validation: grower portal structure, unique IDs and module syntax
+        run: |
+          python3 - <<'PY'
+          import pathlib, re, collections
+          html = pathlib.Path("grower/index.html").read_text()
+          scripts = re.findall(r'<script type="module">(.*?)</script>', html, re.S)
+          if len(scripts) != 1:
+              raise SystemExit(f"Expected one module script, found {len(scripts)}")
+          pathlib.Path("/tmp/grower.mjs").write_text(scripts[0])
+          ids = re.findall(r'\bid="([^"]+)"', html)
+          duplicates = [key for key, count in collections.Counter(ids).items() if count > 1]
+          if duplicates:
+              raise SystemExit("Duplicate HTML ids: " + ", ".join(duplicates))
+          required = [
+              'id="register-card"',
+              'id="send-signup-otp"',
+              'id="complete-register"',
+              'id="profile-completion-notice"',
+              'const profileComplete=Boolean',
+              'گذرواژه باید بین ۶ تا ۷۲ نویسه باشد.',
+              'password.length<6||password.length>72',
+          ]
+          missing = [item for item in required if item not in html]
+          if missing:
+              raise SystemExit("Missing registration/profile gate elements: " + ", ".join(missing))
+          if 'password.length < 6 || password.length > 72' not in pathlib.Path("supabase/functions/grower-register/index.ts").read_text():
+              raise SystemExit("Backend registration password minimum is not 6")
+          recovery = pathlib.Path("supabase/functions/grower-password-reset/index.ts").read_text()
+          if 'password.length < 6 || password.length > 72' not in recovery:
+              raise SystemExit("Backend recovery password minimum is not 6")
+          if 'password.length < 8 || password.length > 72' in recovery:
+              raise SystemExit("Conflicting 8-character recovery rule remains")
+          print("Grower portal structural checks passed")
+          PY
+          node --check /tmp/grower.mjs

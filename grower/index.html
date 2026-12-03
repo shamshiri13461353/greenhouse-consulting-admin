@@ -161,11 +161,33 @@ button.secondary{background:#e9f1ed;color:#194c3e}button:disabled{opacity:.5;cur
 <main>
  <section id="login-card" class="card">
   <h2>ورود گلخانه‌دار</h2>
-  <p class="muted">با شماره موبایل و گذرواژه ثبت‌نامی، یا ایمیل حساب کارشناسی/قدیمی خود وارد شوید.</p>
+  <p class="muted">با شماره موبایل و گذرواژه وارد شوید. گلخانه‌داران جدید می‌توانند با تأیید پیامکی ثبت‌نام کنند.</p>
   <label for="email">ایمیل یا شماره موبایل</label><input id="email" type="text" inputmode="email" autocomplete="username" placeholder="ایمیل یا 09xxxxxxxxx">
   <label for="password">گذرواژه</label><div class="password-field"><input id="password" type="password" autocomplete="current-password"><button id="toggle-password" class="password-toggle" type="button" aria-label="نمایش گذرواژه" aria-pressed="false" title="نمایش گذرواژه">◉</button></div>
   <div class="actions"><button id="login">ورود</button><button id="forgot-password" type="button" class="secondary">فراموشی گذرواژه</button></div>
   <div id="login-message" class="notice hidden"></div>
+   <div class="actions"><button id="show-register" type="button" class="secondary">ثبت‌نام گلخانه‌دار جدید</button></div>
+ </section>
+ <section id="register-card" class="card hidden">
+  <div class="topline"><h2>ثبت‌نام گلخانه‌دار</h2><button id="back-login" class="secondary" type="button">بازگشت به ورود</button></div>
+  <p class="muted">ثبت‌نام با تأیید شماره موبایل از طریق پیامک انجام می‌شود. پس از تأیید، حساب گلخانه‌داری شما به‌صورت خودکار فعال خواهد شد.</p>
+  <div class="grid">
+   <div><label for="reg-first-name">نام</label><input id="reg-first-name" maxlength="80" autocomplete="given-name" required></div>
+   <div><label for="reg-last-name">نام خانوادگی</label><input id="reg-last-name" maxlength="80" autocomplete="family-name" required></div>
+  </div>
+  <label for="reg-phone">شماره موبایل</label><input id="reg-phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="۰۹۱۲۱۲۳۴۵۶۷" dir="ltr">
+  <div class="actions"><button id="send-signup-otp" type="button">ارسال کد تأیید پیامکی</button></div>
+  <div id="signup-otp-area" class="hidden">
+   <div class="otp-label-row"><label for="signup-code">کد تأیید پیامک‌شده</label><span id="signup-otp-countdown" class="otp-countdown" aria-live="polite">اعتبار کد: ۰۵:۰۰</span></div><input id="signup-code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="کد ۶ رقمی" dir="ltr">
+   <div class="actions"><button id="verify-signup-otp" type="button">تأیید شماره موبایل</button></div>
+  </div>
+  <div id="signup-verified" class="notice hidden">شماره موبایل تأیید شد. اکنون گذرواژه را تعیین و ثبت‌نام را تکمیل کنید.</div>
+  <div id="signup-password-area" class="hidden">
+   <label for="reg-password">گذرواژه (حداقل ۶ نویسه)</label><input id="reg-password" type="password" autocomplete="new-password">
+   <label for="reg-password-confirm">تکرار گذرواژه</label><input id="reg-password-confirm" type="password" autocomplete="new-password">
+   <div class="actions"><button id="complete-register" type="button">تکمیل ثبت‌نام</button></div>
+  </div>
+  <div id="register-message" class="notice hidden"></div>
  </section>
  <section id="recovery-card" class="card hidden">
   <h2>بازیابی گذرواژه با پیامک</h2>
@@ -178,7 +200,7 @@ button.secondary{background:#e9f1ed;color:#194c3e}button:disabled{opacity:.5;cur
    <div class="actions"><button id="recovery-verify-code" type="button">تأیید کد</button></div>
   </div>
   <div id="recovery-password-step" class="hidden">
-   <label for="recovery-password">گذرواژه جدید (حداقل ۱۲ نویسه)</label><input id="recovery-password" type="password" autocomplete="new-password">
+   <label for="recovery-password">گذرواژه جدید (حداقل ۶ نویسه)</label><input id="recovery-password" type="password" autocomplete="new-password">
    <label for="recovery-password-confirm">تکرار گذرواژه جدید</label><input id="recovery-password-confirm" type="password" autocomplete="new-password">
    <div class="actions"><button id="recovery-reset-password" type="button">ثبت گذرواژه جدید</button></div>
   </div>
@@ -233,6 +255,7 @@ button.secondary{background:#e9f1ed;color:#194c3e}button:disabled{opacity:.5;cur
   <section id="profile-section" class="section hidden">
    <div class="card">
     <h2>حساب کاربری من</h2><p class="muted">مشخصات فردی و شماره تماس خود را تکمیل یا اصلاح کنید.</p>
+    <div id="profile-completion-notice" class="notice hidden">برای تکمیل ثبت‌نام، نام و نام خانوادگی خود را وارد و ذخیره کنید. پس از آن، امکانات کامل پنل در دسترس خواهد بود.</div>
     <form id="grower-profile-form">
      <div class="grid">
       <div><label for="grower-first-name">نام *</label><input id="grower-first-name" maxlength="80" required autocomplete="given-name"></div>
@@ -420,6 +443,37 @@ function normalizePhone(value){
  return /^09\d{9}$/.test(p)?p:null;
 }
 function authEmailForPhone(phone){return phone+"@grower.peyvandgostar.com";}
+function toEnglishDigits(value){return String(value||"").replace(/[۰-۹]/g,d=>String("۰۱۲۳۴۵۶۷۸۹".indexOf(d))).replace(/[٠-٩]/g,d=>String("٠١٢٣٤٥٦٧٨٩".indexOf(d)));}
+async function callGrowerFunction(name,payload){
+ const response=await fetch(SUPABASE_URL+"/functions/v1/"+name,{method:"POST",headers:{"Content-Type":"application/json","apikey":SUPABASE_PUBLISHABLE_KEY,"Authorization":"Bearer "+SUPABASE_PUBLISHABLE_KEY},body:JSON.stringify(payload)});
+ const data=await response.json().catch(()=>({}));
+ if(!response.ok)throw new Error(data.error||"request_failed");
+ return data;
+}
+const signupErrors={invalid_phone:"شماره موبایل معتبر نیست.",phone_already_registered:"این شماره موبایل قبلاً ثبت‌نام کرده است.",send_cooldown:"برای ارسال مجدد کد باید پنج دقیقه صبر کنید.",invalid_or_expired_code:"کد تأیید نادرست است یا اعتبار آن پایان یافته است.",code_expired_or_not_requested:"کد معتبر یا درخواست‌شده‌ای برای این شماره وجود ندارد.",password_length_invalid:"گذرواژه باید بین ۶ تا ۷۲ نویسه باشد.",phone_not_verified_or_expired:"ابتدا شماره موبایل را با کد پیامکی تأیید کنید.",profile_information_required:"نام و نام خانوادگی برای ثبت‌نام الزامی است.",account_creation_failed_try_again:"ساخت حساب انجام نشد. دوباره تلاش کنید.",server_configuration_error:"تنظیمات سرویس پیامک در سرور کامل نیست.",temporary_service_error:"سرویس موقتاً در دسترس نیست.",sms_provider_error:"ارسال پیامک انجام نشد.",invalid_code_format:"کد تأیید باید ۶ رقم باشد."};
+function signupErrorText(error){return signupErrors[error?.message]||"عملیات انجام نشد. اطلاعات را بررسی و دوباره تلاش کنید.";}
+const signupOtpTimers={signup:null};
+function startSignupOtpCountdown(){
+ const output=$("signup-otp-countdown"),button=$("send-signup-otp"),endAt=Date.now()+300000;
+ if(signupOtpTimers.signup)clearInterval(signupOtpTimers.signup);
+ button.disabled=true;
+ const render=()=>{
+  const remaining=Math.max(0,Math.ceil((endAt-Date.now())/1000));
+  if(!remaining){clearInterval(signupOtpTimers.signup);signupOtpTimers.signup=null;output.textContent="زمان اعتبار کد پایان یافت؛ اکنون می‌توانید کد جدید درخواست کنید.";button.disabled=false;button.textContent="ارسال مجدد کد تأیید";return;}
+  const mm=String(Math.floor(remaining/60)).padStart(2,"0"),ss=String(remaining%60).padStart(2,"0");
+  output.textContent="زمان باقی‌مانده: "+mm+":"+ss;button.textContent="ارسال مجدد پس از "+mm+":"+ss;
+ };
+ render();signupOtpTimers.signup=setInterval(render,500);
+}
+function stopSignupOtpCountdown(verified=false){
+ if(signupOtpTimers.signup)clearInterval(signupOtpTimers.signup);
+ signupOtpTimers.signup=null;
+ const output=$("signup-otp-countdown");
+ output.textContent=verified?"شماره موبایل تأیید شد.":"اعتبار کد پایان یافته است.";
+ $("send-signup-otp").disabled=Boolean(verified);
+ if(verified)$("send-signup-otp").textContent="شماره تأیید شد";
+}
+
 let currentUser=null,currentAccessToken=null, greenhouses=[], cropCycles=[], activeCaseId=null,activeCaseAttachmentStats={caseId:null,count:0,totalBytes:0},caseMessageRefreshTimer=null,caseMessageRefreshBusy=false,caseMessageRefreshCaseId=null,editingGreenhouseId=null;
 const show=(id,on=true)=>$(id).classList.toggle("hidden",!on);
 function activateGrowerSection(sectionId){
@@ -653,10 +707,12 @@ $("grower-profile-form").addEventListener("submit",async event=>{
  try{
   const {error}=await supabase.from("user_profiles").update(payload).eq("id",currentUser.id);
   if(error)throw error;
-  notice("grower-profile-message","پروفایل با موفقیت ذخیره شد.");
+  if(!payload.first_name||!payload.last_name)throw new Error("نام و نام خانوادگی الزامی است.");
+  notice("grower-profile-message","اطلاعات کاربری ذخیره شد.");
   const full=[payload.first_name,payload.last_name].filter(Boolean).join(" ");
   $("welcome").textContent=full?"خوش آمدید، "+full:"پنل گلخانه‌دار";
   $("profile-line").textContent=payload.phone?"شماره موبایل: "+payload.phone:"ایمیل حساب: "+(currentUser.email||"");
+  await enter(currentUser,currentAccessToken);
  }catch(error){notice("grower-profile-message","ذخیره پروفایل ناموفق بود: "+(error?.message||"خطای ارتباط"),true);}
  finally{button.disabled=false;}
 });
@@ -675,6 +731,15 @@ async function enter(user=null,accessToken=null){
   $("pending-message").textContent="حساب شما هنوز به‌عنوان گلخانه‌دار فعال نشده است. پس از بررسی مدیر سامانه، امکان ثبت گلخانه و دوره کشت فعال خواهد شد.";
   return;
  }
+ const profileComplete=Boolean(profile?.first_name?.trim()&&profile?.last_name?.trim());
+ if(!profileComplete){
+  show("account-pending",false);show("app",true);show("grower-tabs",false);
+  for(const id of ["dashboard-section","greenhouses-section","cycles-section","cases-section","services-section","products-section","company-presentation-section"])show(id,false);
+  show("profile-section",true);show("profile-completion-notice",true);activateGrowerSection("profile-section");
+  void loadGrowerProfile();
+  return;
+ }
+ show("profile-completion-notice",false);
  show("account-pending",false);show("app",true);show("grower-tabs",true);show("dashboard-section",true);show("profile-section",true);show("greenhouses-section",true);show("cycles-section",true);show("cases-section",true);show("services-section",true);show("products-section",true);activateGrowerSection("dashboard-section");
  const full=[profile.first_name,profile.last_name].filter(Boolean).join(" ");
  $("welcome").textContent=full?"خوش آمدید، "+full:"پنل گلخانه‌دار";
@@ -787,7 +852,7 @@ $("recovery-verify-code").addEventListener("click",async()=>{
 $("recovery-reset-password").addEventListener("click",async()=>{
  if(!recoveryVerified||!recoveryPhone){notice("recovery-message","ابتدا شماره موبایل را با کد پیامکی تأیید کنید.",true);return;}
  const password=$("recovery-password").value,confirm=$("recovery-password-confirm").value;
- if(password.length<12||password.length>72){notice("recovery-message","گذرواژه باید حداقل ۱۲ و حداکثر ۷۲ نویسه داشته باشد.",true);return;}
+ if(password.length<6||password.length>72){notice("recovery-message","گذرواژه باید بین ۶ تا ۷۲ نویسه باشد.",true);return;}
  if(password!==confirm){notice("recovery-message","تکرار گذرواژه با گذرواژه جدید یکسان نیست.",true);return;}
  const button=$("recovery-reset-password");button.disabled=true;
  try{
@@ -1545,6 +1610,51 @@ $("service-request-form").addEventListener("submit",async event=>{
 });
 $("refresh-service-requests").addEventListener("click",loadServiceWorkspace);
 
+
+
+let signupPhone=null,signupVerified=false;
+$("show-register").addEventListener("click",()=>{show("login-card",false);show("recovery-card",false);show("register-card",true);clearNotice("register-message");});
+$("back-login").addEventListener("click",()=>{show("register-card",false);show("login-card",true);});
+$("send-signup-otp").addEventListener("click",async()=>{
+ clearNotice("register-message");
+ const phone=normalizePhone($("reg-phone").value);
+ if(!$("reg-first-name").value.trim()||!$("reg-last-name").value.trim()){notice("register-message","نام و نام خانوادگی را وارد کنید.",true);return;}
+ if(!phone){notice("register-message","شماره موبایل معتبر نیست.",true);return;}
+ const button=$("send-signup-otp");button.disabled=true;
+ try{
+  await callGrowerFunction("grower-phone-otp",{action:"send",purpose:"signup",phone});
+  signupPhone=phone;signupVerified=false;
+  show("signup-otp-area",true);show("signup-password-area",false);show("signup-verified",false);
+  startSignupOtpCountdown();notice("register-message","کد تأیید ارسال شد. پیامک را بررسی کنید.");
+ }catch(error){notice("register-message",signupErrorText(error),true);button.disabled=false;}
+});
+$("verify-signup-otp").addEventListener("click",async()=>{
+ clearNotice("register-message");
+ const code=toEnglishDigits($("signup-code").value).trim();
+ if(!signupPhone||!/^\d{6}$/.test(code)){notice("register-message","کد پیامکی شش‌رقمی را وارد کنید.",true);return;}
+ const button=$("verify-signup-otp");button.disabled=true;
+ try{
+  await callGrowerFunction("grower-phone-otp",{action:"verify",purpose:"signup",phone:signupPhone,code});
+  signupVerified=true;stopSignupOtpCountdown(true);show("signup-verified",true);show("signup-password-area",true);
+  notice("register-message","شماره موبایل با موفقیت تأیید شد.");
+ }catch(error){notice("register-message",signupErrorText(error),true);}
+ finally{button.disabled=false;}
+});
+$("complete-register").addEventListener("click",async()=>{
+ clearNotice("register-message");
+ if(!signupVerified||!signupPhone){notice("register-message","ابتدا شماره موبایل را تأیید کنید.",true);return;}
+ const password=$("reg-password").value;
+ if(password.length<6||password.length>72){notice("register-message","گذرواژه باید بین ۶ تا ۷۲ نویسه باشد.",true);return;}
+ if(password!==$("reg-password-confirm").value){notice("register-message","تکرار گذرواژه با گذرواژه یکسان نیست.",true);return;}
+ const button=$("complete-register");button.disabled=true;
+ try{
+  await callGrowerFunction("grower-register",{phone:signupPhone,first_name:$("reg-first-name").value.trim(),last_name:$("reg-last-name").value.trim(),password});
+  const {error}=await supabase.auth.signInWithPassword({email:authEmailForPhone(signupPhone),password});
+  if(error){notice("register-message","ثبت‌نام انجام شد. اکنون با شماره موبایل و گذرواژه وارد شوید.");show("register-card",false);show("login-card",true);$("email").value=signupPhone;return;}
+  show("register-card",false);await enter();
+ }catch(error){notice("register-message",signupErrorText(error),true);}
+ finally{button.disabled=false;}
+});
 
 await enter();
 </script>
